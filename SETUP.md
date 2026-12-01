@@ -37,11 +37,33 @@ npm run dev
 
 Open http://localhost:5174. `/api` is proxied to http://127.0.0.1:8000 (override with `BACKEND_URL`).
 
-## Deploying
+## Deploying to Vercel
 
-Build with `VITE_API_BASE` set to the deployed backend, e.g. `https://your-backend/api`.
-For GitHub Pages, add it as a repository variable named `VITE_API_BASE`.
-Uploaded files and SQLite need persistent disk: set `SQLITE_PATH` and `MEDIA_ROOT` to it.
+This repository's Vercel configuration builds the Vite frontend from
+`frontend/vec-web-frontend/frontend` and publishes its `dist` directory. Import
+the repository into Vercel with the repository root as the project root; the
+build and SPA fallback are configured in `vercel.json`.
+
+Set `VITE_API_BASE` in the Vercel project's Environment Variables to the public
+Django API base URL ending in `/api`, for example `https://your-backend.example.com/api`.
+Add it for each environment you deploy (Production, Preview, and Development),
+then redeploy because Vite embeds this value at build time.
+
+Vercel hosts the frontend here, not this Django/SQLite backend. Deploy Django
+separately to a service that supports Python and persistent database and media
+storage. SQLite and uploaded files on Vercel's serverless filesystem are not
+persistent. Configure the backend's `SECRET_KEY`, `DEBUG=False`, allowed hosts,
+and persistent `SQLITE_PATH`/`MEDIA_ROOT` (or use a managed database and media
+store) in that service's environment. Allow the deployed Vercel frontend origin
+in the backend's CORS/CSRF settings.
+
+To use MySQL for the Django backend, install `backend/requirements.txt` and set
+`DB_ENGINE=mysql`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT`
+in the backend service environment. `DB_PORT` defaults to `3306`; SQLite
+remains the local default. After provisioning the MySQL database, run
+`python manage.py migrate` from `backend/`.
+
+For GitHub Pages, add `VITE_API_BASE` as a repository variable instead.
 
 ## API (`/api/portal/`, header `Authorization: Bearer <token>`)
 

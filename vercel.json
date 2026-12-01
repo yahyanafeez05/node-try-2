@@ -1,0 +1,11 @@
+{
+  "installCommand": "npm --prefix frontend/vec-web-frontend/frontend ci",
+  "buildCommand": "npm --prefix frontend/vec-web-frontend/frontend run build",
+  "outputDirectory": "frontend/vec-web-frontend/frontend/dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

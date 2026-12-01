@@ -1,3 +1,4 @@
+
 {
   "installCommand": "npm --prefix frontend/vec-web-frontend/frontend install",
   "buildCommand": "npm --prefix frontend/vec-web-frontend/frontend run build",

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "postinstall": "npm --prefix vec-web-frontend/frontend install",
     "dev": "npm --prefix vec-web-frontend/frontend run dev",
     "build": "npm --prefix vec-web-frontend/frontend run build",
     "preview": "npm --prefix vec-web-frontend/frontend run preview"

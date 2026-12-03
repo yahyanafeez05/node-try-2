@@ -3,7 +3,7 @@
 {
   "installCommand": "npm install",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "outputDirectory": "frontend/vec-web-frontend/frontend/dist",
   "rewrites": [
     {
       "source": "/(.*)",

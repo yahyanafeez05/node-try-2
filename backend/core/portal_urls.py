@@ -16,8 +16,11 @@ urlpatterns = [
 
     path('projects/', p.api('student', POST=p.create_project)),
     path('projects/<int:pk>/', p.api('student', PATCH=p.edit_project, DELETE=p.delete_project)),
+    path('projects/<int:pk>/edit/', p.api('student', POST=p.edit_project)),
+    path('projects/<int:pk>/delete/', p.api('student', POST=p.delete_project)),
     path('projects/<int:pk>/progress/', p.api('student', POST=p.set_progress)),
     path('projects/<int:pk>/file/', p.api('student', POST=p.attach_file, DELETE=p.remove_file)),
+    path('projects/<int:pk>/file/delete/', p.api('student', POST=p.remove_file)),
     path('projects/<int:pk>/share/', p.api('student', POST=p.share_project)),
     path('projects/<int:pk>/review/', p.api('teacher', POST=p.review_project)),
 

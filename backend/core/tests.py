@@ -56,6 +56,25 @@ class AuthBackendTests(TestCase):
         self.assertTrue(user.check_password('StrongPassword2026!'))
         self.assertEqual(user.section, 'Section A')
 
+    @override_settings(MIDDLEWARE=[])
+    def test_registration_does_not_require_session_middleware(self):
+        payload = {
+            'full_name': 'Stateless Student',
+            'account_type': 'Student',
+            'department': 'Computer Science',
+            'section': 'Section A',
+            'email': 'stateless.student@example.com',
+            'password': 'StrongPassword2026!'
+        }
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(payload),
+            content_type='application/json'
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertIn('token', response.json())
+
     def test_restrict_duplicate_account_creation(self):
         """
         CRITICAL TEST: Ensure an account cannot be created again if email already exists.

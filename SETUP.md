@@ -37,33 +37,66 @@ npm run dev
 
 Open http://localhost:5174. `/api` is proxied to http://127.0.0.1:8000 (override with `BACKEND_URL`).
 
-## Deploying to Vercel
+## Deploying both apps to Vercel
 
-This repository's Vercel configuration builds the Vite frontend from
-`frontend/vec-web-frontend/frontend` and publishes its `dist` directory. Import
-the repository into Vercel with the repository root as the project root; the
-build and SPA fallback are configured in `vercel.json`.
+Create two Vercel projects from this same Git repository. Set the **Root
+Directory** separately for each project; do not use the repository root.
 
-Set `VITE_API_BASE` in the Vercel project's Environment Variables to the public
-Django API base URL ending in `/api`, for example `https://your-backend.example.com/api`.
-Add it for each environment you deploy (Production, Preview, and Development),
-then redeploy because Vite embeds this value at build time.
+### Frontend project
 
-Vercel hosts the frontend here, not this Django/SQLite backend. Deploy Django
-separately to a service that supports Python and persistent database and media
-storage. SQLite and uploaded files on Vercel's serverless filesystem are not
-persistent. Configure the backend's `SECRET_KEY`, `DEBUG=False`, allowed hosts,
-and persistent `SQLITE_PATH`/`MEDIA_ROOT` (or use a managed database and media
-store) in that service's environment. Allow the deployed Vercel frontend origin
-in the backend's CORS/CSRF settings.
+- Root Directory: `frontend/vec-web-frontend/frontend`
+- Framework preset: Vite (auto-detected)
+- Add `VITE_API_BASE` with the deployed backend URL ending in `/api`, for
+	example `https://your-backend.vercel.app/api`.
+- Add the variable to Production, Preview, and Development as needed, then
+	redeploy. Vite embeds it during the build.
 
-To use MySQL for the Django backend, install `backend/requirements.txt` and set
-`DB_ENGINE=mysql`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT`
-in the backend service environment. `DB_PORT` defaults to `3306`; SQLite
-remains the local default. After provisioning the MySQL database, run
-`python manage.py migrate` from `backend/`.
+The frontend's `vercel.json` supplies the SPA fallback so browser routes load
+the app shell.
 
-For GitHub Pages, add `VITE_API_BASE` as a repository variable instead.
+### Backend project
+
+- Root Directory: `backend`
+- Framework preset: Django (auto-detected from `manage.py`)
+- Set these environment variables before deploying:
+	- `SECRET_KEY`: a long, unique production secret. Generate one locally with
+		`python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`
+		and add the output as a Vercel backend environment variable. Do not commit it.
+	- `DEBUG`: `False`.
+	- `ALLOWED_HOSTS`: comma-separated backend hostnames; Vercel deployment hostnames
+		are also read from Vercel's environment.
+	- `DB_ENGINE`: `mysql`.
+	- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT` for a managed
+		MySQL-compatible database (`DB_PORT` defaults to `3306`).
+	- `FRONTEND_URL`: the frontend's exact origin, such as
+		`https://your-frontend.vercel.app`.
+	- `CORS_ALLOWED_ORIGINS`: comma-separated exact origins if you also need to
+		allow preview/custom frontend domains.
+	- `AWS_STORAGE_BUCKET_NAME`: a bucket in an S3-compatible object-storage
+		service. This is required on Vercel so uploaded files survive function
+		restarts and scaling.
+	- `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`: credentials restricted to
+		that bucket.
+	- `AWS_S3_REGION_NAME`: bucket region (defaults to `us-east-1`).
+	- `AWS_S3_ENDPOINT_URL`: optional endpoint for S3-compatible services such as
+		Cloudflare R2.
+
+The backend project configures the Django WSGI function. After configuring its
+database, link the local `backend/` directory to the backend Vercel project and
+pull its environment with `vercel env pull .env.local`. Then run
+`python manage.py migrate` and `python manage.py seed_topics` from `backend/`.
+`manage.py` loads that ignored local environment file for these commands. Do not
+run migrations at function startup. SQLite is rejected on Vercel because its
+filesystem is not persistent.
+
+On Vercel, the backend uses S3-compatible object storage for project files, chat
+attachments, avatars, and team photos. Locally it continues to use `backend/media`.
+The production backend will not start if `AWS_STORAGE_BUCKET_NAME` is missing,
+so uploads cannot silently fall back to Vercel's temporary filesystem.
+
+The frontend and backend are separate Vercel projects and have separate URLs;
+the `VITE_API_BASE`, `FRONTEND_URL`, and CORS values connect them. Never put
+database credentials or `SECRET_KEY` in frontend variables.
 
 ## API (`/api/portal/`, header `Authorization: Bearer <token>`)
 

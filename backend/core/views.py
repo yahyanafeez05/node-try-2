@@ -224,7 +224,6 @@ class RegisterAPIView(APIView):
         )
 
         token = AuthToken.create_for_user(user)
-        login(request, user, backend='core.backends.EmailAuthBackend')
 
         return JsonResponse({
             'success': True,

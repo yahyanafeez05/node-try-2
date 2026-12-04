@@ -18,11 +18,11 @@ class CorsMiddleware(MiddlewareMixin):
 
     def _apply_cors_headers(self, request, response):
         origin = request.headers.get('Origin') or request.META.get('HTTP_ORIGIN')
-        if origin:
-            response['Access-Control-Allow-Origin'] = origin
-            response['Access-Control-Allow-Credentials'] = 'true'
-        else:
-            response['Access-Control-Allow-Origin'] = '*'
+        if not origin or origin.rstrip('/') not in settings.CORS_ALLOWED_ORIGINS:
+            return response
+
+        response['Access-Control-Allow-Origin'] = origin
+        response['Access-Control-Allow-Credentials'] = 'true'
 
         response['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD'
 

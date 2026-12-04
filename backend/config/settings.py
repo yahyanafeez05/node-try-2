@@ -20,9 +20,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-local-development-key')
+SECRET_KEY = os.environ.get('SECRET_KEY')
 
 DEBUG = os.environ.get('DEBUG', 'False').strip().lower() in {'1', 'true', 'yes'}
+if os.environ.get('VERCEL') and not SECRET_KEY:
+    raise RuntimeError('Set SECRET_KEY in the Vercel backend project environment.')
+if not SECRET_KEY:
+    SECRET_KEY = 'django-insecure-local-development-only'
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -32,6 +36,10 @@ ALLOWED_HOSTS = [
     ).split(',')
     if host.strip()
 ]
+for vercel_host in ('VERCEL_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
+    host = os.environ.get(vercel_host)
+    if host and host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
 
 
 
@@ -64,6 +72,7 @@ MIDDLEWARE = [
 
 # Custom User Model
 AUTH_USER_MODEL = 'core.User'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Authentication Backends
 AUTHENTICATION_BACKENDS = [
@@ -95,6 +104,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').strip().lower()
+
+if os.environ.get('VERCEL') and DB_ENGINE == 'sqlite':
+    raise RuntimeError('Configure a persistent database; SQLite is not supported on Vercel.')
 
 if DB_ENGINE == 'sqlite':
     DATABASES = {
@@ -160,6 +172,35 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.environ.get('MEDIA_ROOT', BASE_DIR / 'media')
 
+if os.environ.get('VERCEL') and not os.environ.get('AWS_STORAGE_BUCKET_NAME'):
+    raise RuntimeError('Configure AWS_STORAGE_BUCKET_NAME for persistent media storage on Vercel.')
+
+if os.environ.get('AWS_STORAGE_BUCKET_NAME'):
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+    AWS_DEFAULT_ACL = None
+    AWS_S3_FILE_OVERWRITE = False
+    AWS_QUERYSTRING_AUTH = True
+    AWS_STORAGE_BUCKET_NAME = os.environ['AWS_STORAGE_BUCKET_NAME']
+    AWS_S3_REGION_NAME = os.environ.get('AWS_S3_REGION_NAME', 'us-east-1')
+    if os.environ.get('AWS_S3_ENDPOINT_URL'):
+        AWS_S3_ENDPOINT_URL = os.environ['AWS_S3_ENDPOINT_URL']
+else:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -169,18 +210,21 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True
+_local_frontend_origins = (
+    'http://127.0.0.1:5500,http://127.0.0.1:3000,http://127.0.0.1:5173,'
+    'http://127.0.0.1:8000,http://localhost:3000,http://localhost:5173,'
+    'http://localhost:8000'
+)
 CORS_ALLOWED_ORIGINS = [
-    "http://127.0.0.1:5500",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:8000",
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://localhost:8000",
-    "https://idea-portal-frontend-plum.vercel.app",
+    origin.strip().rstrip('/')
+    for origin in os.environ.get('CORS_ALLOWED_ORIGINS', _local_frontend_origins).split(',')
+    if origin.strip()
 ]
+FRONTEND_URL = os.environ.get('FRONTEND_URL', '').strip().rstrip('/')
+if FRONTEND_URL and FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
 CSRF_TRUSTED_ORIGINS = [
     "https://idea-portal-frontend-plum.vercel.app",
     "https://*.vercel.app",
@@ -193,6 +237,8 @@ CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8000",
     "http://127.0.0.1:8000",
 ]
+if FRONTEND_URL and FRONTEND_URL not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL)
 
 # The original API has no ownership checks: enable only for local development.
 LEGACY_API_ENABLED = os.environ.get('LEGACY_API_ENABLED', 'False') == 'True'

@@ -7,4 +7,3 @@ python-dotenv
 whitenoise
 mysqlclient
 gunicorn
-gunicorn

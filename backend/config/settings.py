@@ -36,8 +36,12 @@ ALLOWED_HOSTS = [
     ).split(',')
     if host.strip()
 ]
-for vercel_host in ('VERCEL_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
-    host = os.environ.get(vercel_host)
+for deployment_host in (
+    'VERCEL_URL',
+    'VERCEL_PROJECT_PRODUCTION_URL',
+    'RENDER_EXTERNAL_HOSTNAME',
+):
+    host = os.environ.get(deployment_host)
     if host and host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(host)
 
@@ -212,14 +216,16 @@ MAILERS = {
 }
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True
-_local_frontend_origins = (
+_default_frontend_origins = (
+    'https://idea-portal-frontend-plum.vercel.app,'
+    'https://node-try-2-frontend.vercel.app,'
     'http://127.0.0.1:5500,http://127.0.0.1:3000,http://127.0.0.1:5173,'
     'http://127.0.0.1:8000,http://localhost:3000,http://localhost:5173,'
     'http://localhost:8000'
 )
 CORS_ALLOWED_ORIGINS = [
     origin.strip().rstrip('/')
-    for origin in os.environ.get('CORS_ALLOWED_ORIGINS', _local_frontend_origins).split(',')
+    for origin in os.environ.get('CORS_ALLOWED_ORIGINS', _default_frontend_origins).split(',')
     if origin.strip()
 ]
 FRONTEND_URL = os.environ.get('FRONTEND_URL', '').strip().rstrip('/')
@@ -227,6 +233,7 @@ if FRONTEND_URL and FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
     CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
 CSRF_TRUSTED_ORIGINS = [
     "https://idea-portal-frontend-plum.vercel.app",
+    "https://node-try-2-frontend.vercel.app",
     "https://*.vercel.app",
     "https://*.onrender.com",
     "http://localhost:3000",

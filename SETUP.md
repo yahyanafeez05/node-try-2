@@ -46,10 +46,12 @@ Directory** separately for each project; do not use the repository root.
 
 - Root Directory: `frontend/vec-web-frontend/frontend`
 - Framework preset: Vite (auto-detected)
-- Add `VITE_API_BASE` with the deployed backend URL ending in `/api`, for
-	example `https://your-backend.vercel.app/api`.
+- Add `VITE_API_BASE_URL` with the backend origin (without `/api`), for
+	example `https://node-try-2.onrender.com`.
 - Add the variable to Production, Preview, and Development as needed, then
 	redeploy. Vite embeds it during the build.
+	Existing deployments may continue using `VITE_API_BASE` with the full API
+	base URL ending in `/api`.
 
 The frontend's `vercel.json` supplies the SPA fallback so browser routes load
 the app shell.
@@ -63,13 +65,14 @@ the app shell.
 		`python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`
 		and add the output as a Vercel backend environment variable. Do not commit it.
 	- `DEBUG`: `False`.
-	- `ALLOWED_HOSTS`: comma-separated backend hostnames; Vercel deployment hostnames
-		are also read from Vercel's environment.
+	- `ALLOWED_HOSTS`: comma-separated backend hostnames; Vercel and Render
+		deployment hostnames are also read from the hosting environment.
 	- `DB_ENGINE`: `mysql`.
 	- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT` for a managed
 		MySQL-compatible database (`DB_PORT` defaults to `3306`).
 	- `FRONTEND_URL`: the frontend's exact origin, such as
-		`https://your-frontend.vercel.app`.
+		`https://node-try-2-frontend.vercel.app`; configure this on the Render
+		backend to allow the frontend for CORS and CSRF.
 	- `CORS_ALLOWED_ORIGINS`: comma-separated exact origins if you also need to
 		allow preview/custom frontend domains.
 	- `AWS_STORAGE_BUCKET_NAME`: a bucket in an S3-compatible object-storage
@@ -94,8 +97,8 @@ attachments, avatars, and team photos. Locally it continues to use `backend/medi
 The production backend will not start if `AWS_STORAGE_BUCKET_NAME` is missing,
 so uploads cannot silently fall back to Vercel's temporary filesystem.
 
-The frontend and backend are separate Vercel projects and have separate URLs;
-the `VITE_API_BASE`, `FRONTEND_URL`, and CORS values connect them. Never put
+The frontend and backend are separate projects and have separate URLs; the
+`VITE_API_BASE_URL`, `FRONTEND_URL`, and CORS values connect them. Never put
 database credentials or `SECRET_KEY` in frontend variables.
 
 ## API (`/api/portal/`, header `Authorization: Bearer <token>`)

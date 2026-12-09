@@ -2,10 +2,15 @@
  * HTTP client for the Django backend.
  * IDEA.html runs inside an iframe and reaches this instance as window.parent.ideaApi.
  *
- * VITE_API_BASE sets the backend, e.g. https://example.onrender.com/api.
- * Without it, requests go to /api on the same origin (proxied to Django by `npm run dev`).
+ * VITE_API_BASE_URL sets the backend origin, e.g. https://node-try-2.onrender.com.
+ * VITE_API_BASE is also accepted for existing deployments and includes the /api prefix.
+ * Without either value, requests go to /api on the same origin (proxied to Django by `npm run dev`).
  */
-const BASE = (import.meta.env.VITE_API_BASE || "/api").replace(/\/+$/, "");
+const API_ORIGIN = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
+const BASE = (API_ORIGIN
+  ? `${API_ORIGIN}/api`
+  : import.meta.env.VITE_API_BASE || "/api"
+).replace(/\/+$/, "");
 // Kept per tab, so different accounts can be open side by side.
 const TOKEN_KEY = "ideaAuthToken";
 

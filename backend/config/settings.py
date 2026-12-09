@@ -34,12 +34,12 @@ ALLOWED_HOSTS = [
     "node-try-2.onrender.com",
 ]
 
-render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+render_hostname = os.environ.get("https://node-try-2.onrender.com")
 
 if render_hostname and render_hostname not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(render_hostname)
 
-extra_hosts = os.environ.get("ALLOWED_HOSTS", "")
+extra_hosts = os.environ.get("https://node-try-2.onrender.com", "")
 
 if extra_hosts:
     ALLOWED_HOSTS.extend([

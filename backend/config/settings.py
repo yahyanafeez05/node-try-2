@@ -28,11 +28,17 @@ if os.environ.get('VERCEL') and not SECRET_KEY:
 if not SECRET_KEY:
     SECRET_KEY = 'django-insecure-local-development-only'
 
+import os
+
 ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
-    "node-try-2.onrender.com",
 ]
+
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 for host in os.environ.get("ALLOWED_HOSTS", "").split(","):
     host = host.strip()

@@ -34,19 +34,11 @@ ALLOWED_HOSTS = [
     "node-try-2.onrender.com",
 ]
 
-render_hostname = os.environ.get("https://node-try-2.onrender.com")
+for host in os.environ.get("ALLOWED_HOSTS", "").split(","):
+    host = host.strip()
+    if host and host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
 
-if render_hostname and render_hostname not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(render_hostname)
-
-extra_hosts = os.environ.get("https://node-try-2.onrender.com", "")
-
-if extra_hosts:
-    ALLOWED_HOSTS.extend([
-        host.strip()
-        for host in extra_hosts.split(",")
-        if host.strip()
-    ])
 for deployment_host in (
     'VERCEL_URL',
     'VERCEL_PROJECT_PRODUCTION_URL',
@@ -236,7 +228,9 @@ _default_frontend_origins = (
 )
 CORS_ALLOWED_ORIGINS = [
     origin.strip().rstrip('/')
-    for origin in os.environ.get('CORS_ALLOWED_ORIGINS', _default_frontend_origins).split(',')
+    for origin in (
+        _default_frontend_origins + ',' + os.environ.get('CORS_ALLOWED_ORIGINS', '')
+    ).split(',')
     if origin.strip()
 ]
 FRONTEND_URL = os.environ.get('FRONTEND_URL', '').strip().rstrip('/')

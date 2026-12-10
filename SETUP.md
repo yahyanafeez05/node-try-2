@@ -37,10 +37,10 @@ npm run dev
 
 Open http://localhost:5174. `/api` is proxied to http://127.0.0.1:8000 (override with `BACKEND_URL`).
 
-## Deploying both apps to Vercel
+## Deploying the frontend to Vercel and backend to Render
 
-Create two Vercel projects from this same Git repository. Set the **Root
-Directory** separately for each project; do not use the repository root.
+The frontend and backend are separate services. Configure the Vercel frontend
+and Render backend as described below.
 
 ### Frontend project
 
@@ -56,7 +56,25 @@ Directory** separately for each project; do not use the repository root.
 The frontend's `vercel.json` supplies the SPA fallback so browser routes load
 the app shell.
 
-### Backend project
+### Render backend service
+
+- Root Directory: `backend`
+- Build command: `pip install -r requirements.txt`
+- Start command: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+- Set `DEBUG` to `False` and `SECRET_KEY` to a unique secret in the Render
+  service environment. Never commit the secret.
+- Set `ALLOWED_HOSTS` to `node-try-2.onrender.com` (hostname only, no scheme).
+  The service's `RENDER_EXTERNAL_HOSTNAME` is also allowed automatically.
+- Set `FRONTEND_URL` to `https://node-try-2-frontend.vercel.app`. This allows
+  the frontend origin for both CORS and CSRF.
+- If setting `CORS_ALLOWED_ORIGINS`, use comma-separated origins. These are
+  added to the built-in Vercel and local development origins.
+
+After changing backend code, deploy the latest `main` commit on Render. After
+changing `VITE_API_BASE_URL`, redeploy the Vercel frontend because Vite embeds
+that value at build time.
+
+### Optional: Vercel backend service
 
 - Root Directory: `backend`
 - Framework preset: Django (auto-detected from `manage.py`)

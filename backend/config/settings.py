@@ -224,13 +224,18 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True
 
 CORS_ALLOWED_ORIGINS = [
-    "https://node-try-2-frontend-f62edma9a-yahya-005.vercel.app",
+    # Current Vercel frontend
     "https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app",
-    "https://node-try-2-frontend.vercel.app",
+
+    # Previous frontend domain, if still used
+    "https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app",
+
+    # Local development
     "http://localhost:3000",
     "http://localhost:5173",
     "http://127.0.0.1:3000",
@@ -243,6 +248,7 @@ FRONTEND_URL = os.environ.get(
 
 if FRONTEND_URL and FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
     CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
+
 CSRF_TRUSTED_ORIGINS = [
     "https://idea-portal-frontend-plum.vercel.app",
     "https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app",

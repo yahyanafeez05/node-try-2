@@ -4433,7 +4433,7 @@ class NetworkAndCORSConnectionTests(TestCase):
 
     def setUp(self):
         self.client = Client()
-        self.vercel_origin = 'https://idea-portal-frontend-plum.vercel.app'
+        self.vercel_origin = 'https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app'
 
     def test_preflight_options_cors_credentials_compliance(self):
         """
@@ -4449,6 +4449,22 @@ class NetworkAndCORSConnectionTests(TestCase):
         self.assertEqual(res.headers.get('Access-Control-Allow-Origin'), self.vercel_origin)
         self.assertEqual(res.headers.get('Access-Control-Allow-Credentials'), 'true')
         self.assertIn('authorization', res.headers.get('Access-Control-Allow-Headers').lower())
+        self.assertIn('Origin', res.headers.get('Vary', ''))
+
+    def test_cors_normalizes_origins_and_rejects_untrusted_paths(self):
+        res = self.client.options(
+            '/api/auth/register/',
+            HTTP_ORIGIN=self.vercel_origin.upper()
+        )
+        self.assertEqual(res.headers.get('Access-Control-Allow-Origin'), self.vercel_origin)
+
+        for origin in (
+            'https://attacker.example',
+            f'{self.vercel_origin}/unexpected-path',
+        ):
+            with self.subTest(origin=origin):
+                res = self.client.options('/api/auth/register/', HTTP_ORIGIN=origin)
+                self.assertIsNone(res.headers.get('Access-Control-Allow-Origin'))
 
     def test_post_without_trailing_slash_preserves_post_payload(self):
         """

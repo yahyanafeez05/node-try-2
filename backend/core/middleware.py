@@ -1,5 +1,8 @@
+from urllib.parse import urlsplit
+
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
+from django.utils.cache import patch_vary_headers
 from django.utils.deprecation import MiddlewareMixin
 from django.urls import resolve, Resolver404
 from core.models import AuthToken, User
@@ -16,12 +19,47 @@ class CorsMiddleware(MiddlewareMixin):
     - Missing expose headers
     """
 
+    @staticmethod
+    def _normalize_origin(origin):
+        try:
+            parsed = urlsplit(origin)
+            hostname = parsed.hostname
+            port = parsed.port
+        except ValueError:
+            return None
+
+        scheme = parsed.scheme.lower()
+        if (
+            scheme not in {'http', 'https'}
+            or not hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in {'', '/'}
+            or parsed.query
+            or parsed.fragment
+        ):
+            return None
+
+        hostname = hostname.lower()
+        if ':' in hostname:
+            hostname = f'[{hostname}]'
+        if port == (80 if scheme == 'http' else 443):
+            port = None
+
+        return f'{scheme}://{hostname}' + (f':{port}' if port is not None else '')
+
     def _apply_cors_headers(self, request, response):
         origin = request.headers.get('Origin') or request.META.get('HTTP_ORIGIN')
-        if not origin or origin.rstrip('/') not in settings.CORS_ALLOWED_ORIGINS:
+        patch_vary_headers(response, ('Origin',))
+        normalized_origin = self._normalize_origin(origin) if origin else None
+        allowed_origins = {
+            self._normalize_origin(allowed_origin)
+            for allowed_origin in settings.CORS_ALLOWED_ORIGINS
+        }
+        if not normalized_origin or normalized_origin not in allowed_origins:
             return response
 
-        response['Access-Control-Allow-Origin'] = origin
+        response['Access-Control-Allow-Origin'] = normalized_origin
         response['Access-Control-Allow-Credentials'] = 'true'
 
         response['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD'

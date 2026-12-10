@@ -46,12 +46,11 @@ and Render backend as described below.
 
 - Root Directory: `frontend/vec-web-frontend/frontend`
 - Framework preset: Vite (auto-detected)
-- Add `VITE_API_BASE_URL` with the backend origin (without `/api`), for
-	example `https://node-try-2.onrender.com`.
-- Add the variable to Production, Preview, and Development as needed, then
-	redeploy. Vite embeds it during the build.
-	Existing deployments may continue using `VITE_API_BASE` with the full API
-	base URL ending in `/api`.
+- The production frontend defaults to
+  `https://node-try-2.onrender.com/api`. To override it, set
+  `VITE_API_BASE_URL` to the backend origin (without `/api`) or set
+  `VITE_API_BASE` to the complete API base (ending in `/api`), then redeploy.
+- Local development defaults to `/api` and uses the Vite proxy to reach Django.
 
 The frontend's `vercel.json` supplies the SPA fallback so browser routes load
 the app shell.
@@ -65,8 +64,9 @@ the app shell.
   service environment. Never commit the secret.
 - Set `ALLOWED_HOSTS` to `node-try-2.onrender.com` (hostname only, no scheme).
   The service's `RENDER_EXTERNAL_HOSTNAME` is also allowed automatically.
-- Set `FRONTEND_URL` to `https://node-try-2-frontend.vercel.app`. This allows
-  the frontend origin for both CORS and CSRF.
+- Set `FRONTEND_URL` to
+  `https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app`. This allows the
+  frontend origin for both CORS and CSRF.
 - If setting `CORS_ALLOWED_ORIGINS`, use comma-separated origins. These are
   added to the built-in Vercel and local development origins.
 
@@ -89,7 +89,7 @@ that value at build time.
 	- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT` for a managed
 		MySQL-compatible database (`DB_PORT` defaults to `3306`).
 	- `FRONTEND_URL`: the frontend's exact origin, such as
-		`https://node-try-2-frontend.vercel.app`; configure this on the Render
+		`https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app`; configure this on the Render
 		backend to allow the frontend for CORS and CSRF.
 	- `CORS_ALLOWED_ORIGINS`: comma-separated exact origins if you also need to
 		allow preview/custom frontend domains.

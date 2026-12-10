@@ -229,6 +229,7 @@ CORS_ALLOW_CREDENTIALS = True
 
 CORS_ALLOWED_ORIGINS = [
     "https://node-try-2-frontend-f62edma9a-yahya-005.vercel.app",
+    "https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app",
     "https://node-try-2-frontend.vercel.app",
     "http://localhost:3000",
     "http://localhost:5173",
@@ -244,6 +245,7 @@ if FRONTEND_URL and FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
     CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
 CSRF_TRUSTED_ORIGINS = [
     "https://idea-portal-frontend-plum.vercel.app",
+    "https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app",
     "https://node-try-2-frontend.vercel.app",
     "https://*.vercel.app",
     "https://*.onrender.com",

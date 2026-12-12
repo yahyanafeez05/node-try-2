@@ -2,8 +2,8 @@ from django.test import override_settings
 import json
 from unittest.mock import Mock, patch
 from django.utils import timezone
-from django.test import TestCase, Client
-from django.urls import reverse
+from django.test import Client, SimpleTestCase, TestCase
+from django.urls import Resolver404, resolve, reverse
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, OperationalError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,6 +15,18 @@ from core.models import (
 )
 
 User = get_user_model()
+
+
+class ApiUrlConfigurationTests(SimpleTestCase):
+    def test_auth_routes_have_unambiguous_canonical_and_legacy_namespaces(self):
+        self.assertEqual(reverse('api:auth-register'), '/api/auth/register/')
+        self.assertEqual(reverse('legacy:auth-register'), '/auth/register/')
+        self.assertEqual(resolve('/api/auth/register/').namespace, 'api')
+        self.assertEqual(resolve('/auth/register/').namespace, 'legacy')
+
+    def test_repeated_auth_prefix_is_not_routed(self):
+        with self.assertRaises(Resolver404):
+            resolve('/api/auth/auth/register/')
 
 
 @override_settings(LEGACY_API_ENABLED=True)

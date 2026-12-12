@@ -511,14 +511,11 @@
     .landing-brand-mark { display: grid; width: 45px; height: 45px; place-items: center; border-radius: 14px; background: linear-gradient(135deg, #086977, #17a6ad); color: #fff; font-size: 11px; font-weight: 850; letter-spacing: .08em; }
     .landing-brand-copy strong, .landing-brand-copy small { display: block; }
     .landing-brand-copy strong { font-size: 16px; letter-spacing: -.02em; }
-    .landing-nav { display: flex; align-items: center; gap: 25px; }
-    .landing-nav a { color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 650; }
-    .landing-nav a:hover { color: var(--purple-dark); }
     .landing-actions { display: flex; align-items: center; gap: 9px; }
     .landing-theme-select { width: 56px; min-height: 40px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 16px; }
     .landing-login, .landing-button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 0 16px; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; font-weight: 750; text-decoration: none; cursor: pointer; }
     .landing-login { background: var(--paper); color: var(--ink); white-space: nowrap; }
-    .landing-login:hover, .landing-button-secondary:hover { border-color: var(--purple); background: var(--purple-soft); color: var(--purple-dark); }
+    .landing-login:hover { border-color: var(--purple); background: var(--purple-soft); color: var(--purple-dark); }
     .landing-create-account { border-color: #086977; background: #086977; color: #fff; }
     .landing-create-account:hover { border-color: #075662; background: #075662; color: #fff; }
     .landing-hero { position: relative; overflow: hidden; background: radial-gradient(circle at 82% 46%, rgba(23,166,173,.16), transparent 30%), linear-gradient(135deg, #edf7f8 0%, var(--canvas) 66%); }
@@ -529,7 +526,6 @@
     .landing-hero-actions { display: flex; flex-wrap: wrap; gap: 11px; }
     .landing-button-primary { border-color: #086977; background: #086977; color: #fff; }
     .landing-button-primary:hover { background: #075662; }
-    .landing-button-secondary { background: var(--paper); color: var(--ink); }
     .landing-visual { position: relative; display: grid; min-height: 260px; place-items: center; }
     .landing-orbit { position: absolute; width: 246px; height: 246px; border: 1px solid rgba(8,127,140,.24); border-radius: 50%; }
     .landing-orbit::before, .landing-orbit::after { position: absolute; inset: 20px; border: 1px dashed rgba(8,127,140,.28); border-radius: 50%; content: ""; }
@@ -569,7 +565,6 @@
     html[data-theme="ambient"] .landing-facilities { background: #e7f2eb; }
     @media (max-width: 820px) {
       .landing-header { gap: 14px; padding: 12px 20px; }
-      .landing-nav { gap: 12px; }
       .landing-actions { gap: 6px; }
       .landing-theme-select { width: 56px; }
       .landing-login { padding: 0 12px; font-size: 11px; }
@@ -582,7 +577,6 @@
       .landing-brand { gap: 8px; }
       .landing-brand-mark { width: 36px; height: 36px; border-radius: 11px; font-size: 10px; }
       .landing-brand-copy strong { font-size: 12px; white-space: nowrap; }
-      .landing-nav { display: none; }
       .landing-actions { gap: 5px; }
       .landing-theme-select { width: 44px; min-height: 36px; padding: 0 3px; font-size: 11px; }
       .landing-login { min-height: 36px; padding: 0 8px; font-size: 9px; }
@@ -1160,9 +1154,6 @@
         <span class="landing-brand-mark" aria-hidden="true">NT</span>
         <span class="landing-brand-copy"><strong>Node Theory</strong></span>
       </a>
-      <nav class="landing-nav" aria-label="Landing page sections">
-        <a href="#about">About</a><a href="#objectives">Objectives</a><a href="#programs">Programs</a><a href="#facilities">Facilities</a>
-      </nav>
       <div class="landing-actions">
         <select class="landing-theme-select" id="landingThemeSelect" aria-label="Choose color theme" title="Choose color theme">
           <option value="light" aria-label="Light theme">☼</option><option value="night" aria-label="Dark theme">☾</option><option value="ambient" aria-label="Ambient theme">◐</option>
@@ -1180,7 +1171,6 @@
             <p class="landing-hero-copy">A shared space for students, faculty, and industry to explore, build, and bring ideas to life.</p>
             <div class="landing-hero-actions">
               <button class="landing-button landing-button-primary" id="landingSignupButton" type="button">Create your account</button>
-              <a class="landing-button landing-button-secondary" href="#about">Discover the lab</a>
             </div>
           </div>
           <div class="landing-visual" aria-hidden="true">

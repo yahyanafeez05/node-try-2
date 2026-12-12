@@ -73,7 +73,7 @@ the app shell.
 - Set `ALLOWED_HOSTS` to `node-try-2.onrender.com` (hostname only, no scheme).
   The service's `RENDER_EXTERNAL_HOSTNAME` is also allowed automatically.
 - Set `FRONTEND_URL` to
-  `https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app`. This allows the
+  `https://node-try-2-frontend.vercel.app`. This allows the
   frontend origin for both CORS and CSRF.
 - If setting `CORS_ALLOWED_ORIGINS`, use comma-separated origins. These are
   added to the built-in Vercel and local development origins.
@@ -158,7 +158,7 @@ temporary Django sessions or admin audit-log entries.
 	- For MongoDB instead, set `DB_ENGINE=mongodb`, `MONGODB_URI`, and
 		`MONGODB_NAME`; do not set the MySQL variables in that configuration.
 	- `FRONTEND_URL`: the frontend's exact origin, such as
-		`https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app`; configure this on the Render
+		`https://node-try-2-frontend.vercel.app`; configure this on the Render
 		backend to allow the frontend for CORS and CSRF.
 	- `CORS_ALLOWED_ORIGINS`: comma-separated exact origins if you also need to
 		allow preview/custom frontend domains.

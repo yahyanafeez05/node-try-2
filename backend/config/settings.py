@@ -267,9 +267,9 @@ CORS_ALLOW_CREDENTIALS = True
 
 CORS_ALLOWED_ORIGINS = [
     # Current Vercel frontend
-    "https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app",
+    "https://node-try-2-frontend.vercel.app",
 
-    # Previous frontend domain, if still used
+    # Previous deployment URL, if still used
     "https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app",
 
     # Local development

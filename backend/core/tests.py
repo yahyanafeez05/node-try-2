@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.test import override_settings
 import json
 from unittest.mock import Mock, patch
@@ -4558,7 +4559,11 @@ class NetworkAndCORSConnectionTests(TestCase):
 
     def setUp(self):
         self.client = Client()
-        self.vercel_origin = 'https://node-try-2-frontend-fw6h6ye9f-yahya-005.vercel.app'
+        self.vercel_origin = 'https://node-try-2-frontend.vercel.app'
+
+    def test_current_vercel_frontend_is_allowed_for_cors_and_csrf(self):
+        self.assertIn(self.vercel_origin, settings.CORS_ALLOWED_ORIGINS)
+        self.assertIn(self.vercel_origin, settings.CSRF_TRUSTED_ORIGINS)
 
     def test_preflight_options_cors_credentials_compliance(self):
         """

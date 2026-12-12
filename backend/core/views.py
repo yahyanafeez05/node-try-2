@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import logging
 from django.http import JsonResponse, HttpResponse
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
@@ -8,9 +9,10 @@ from django.utils.decorators import method_decorator
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
+from django.db import DatabaseError, IntegrityError
 from django.utils import timezone
-from django.db import transaction
 from django.db.models import Q
+from core.database import transaction
 from core.models import (
     AccountType, AuthToken, Project, ProjectStatus,
     Team, TeamMember, Query, QueryStatus, Message,
@@ -20,6 +22,7 @@ from core.models import (
 from core.forms import AccountRegistrationForm, LoginForm
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 def _extract_request_data(request):
@@ -171,8 +174,13 @@ class RegisterAPIView(APIView):
             data['department'] = 'Computer Science and Engineering'
 
         form = AccountRegistrationForm(data)
+        try:
+            is_valid = form.is_valid()
+        except DatabaseError:
+            logger.exception('Registration failed while validating against the database.')
+            return self._database_unavailable()
 
-        if not form.is_valid():
+        if not is_valid:
             errors = _format_form_errors(form)
             error_data = form.errors.get_json_data()
 
@@ -205,25 +213,36 @@ class RegisterAPIView(APIView):
         email = form.cleaned_data['email']
         password = form.cleaned_data['password']
 
-        # Extra safety check against duplicate registration
-        if User.objects.filter(email__iexact=email).exists():
+        try:
+            with transaction.atomic():
+                # Recheck inside the write transaction to reduce duplicate races.
+                if User.objects.filter(email__iexact=email).exists():
+                    return JsonResponse({
+                        'success': False,
+                        'code': 'ACCOUNT_ALREADY_EXISTS',
+                        'message': 'An account with this email address already exists. Please log in instead.',
+                        'errors': {'email': ['An account with this email address already exists.']}
+                    }, status=409)
+
+                user = User.objects.create_user(
+                    email=email,
+                    password=password,
+                    full_name=full_name,
+                    department=department,
+                    account_type=account_type,
+                    section=section
+                )
+                token = AuthToken.create_for_user(user)
+        except IntegrityError:
             return JsonResponse({
                 'success': False,
                 'code': 'ACCOUNT_ALREADY_EXISTS',
                 'message': 'An account with this email address already exists. Please log in instead.',
                 'errors': {'email': ['An account with this email address already exists.']}
             }, status=409)
-
-        user = User.objects.create_user(
-            email=email,
-            password=password,
-            full_name=full_name,
-            department=department,
-            account_type=account_type,
-            section=section
-        )
-
-        token = AuthToken.create_for_user(user)
+        except DatabaseError:
+            logger.exception('Registration failed while saving the account.')
+            return self._database_unavailable()
 
         return JsonResponse({
             'success': True,
@@ -231,6 +250,14 @@ class RegisterAPIView(APIView):
             'token': token.key,
             'user': user.to_dict()
         }, status=201)
+
+    @staticmethod
+    def _database_unavailable():
+        return JsonResponse({
+            'success': False,
+            'code': 'DATABASE_UNAVAILABLE',
+            'message': 'Account creation is temporarily unavailable. Please try again shortly.'
+        }, status=503)
 
     def get(self, request, *args, **kwargs):
         departments = [

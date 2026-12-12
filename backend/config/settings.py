@@ -15,6 +15,8 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').strip().lower()
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -59,15 +61,33 @@ for deployment_host in (
 
 # Application definition
 
-INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'core.apps.CoreConfig',
-]
+if DB_ENGINE == 'mongodb':
+    INSTALLED_APPS = [
+        'config.apps.MongoAdminConfig',
+        'config.apps.MongoAuthConfig',
+        'config.apps.MongoContentTypesConfig',
+        'django.contrib.sessions',
+        'django.contrib.messages',
+        'django.contrib.staticfiles',
+        'django_mongodb_backend',
+        'core.apps.CoreConfig',
+    ]
+    MIGRATION_MODULES = {
+        'admin': 'mongo_migrations.admin',
+        'auth': 'mongo_migrations.auth',
+        'contenttypes': 'mongo_migrations.contenttypes',
+        'core': 'core.mongo_migrations',
+    }
+else:
+    INSTALLED_APPS = [
+        'django.contrib.admin',
+        'django.contrib.auth',
+        'django.contrib.contenttypes',
+        'django.contrib.sessions',
+        'django.contrib.messages',
+        'django.contrib.staticfiles',
+        'core.apps.CoreConfig',
+    ]
 
 MIDDLEWARE = [
     'core.middleware.CorsMiddleware',
@@ -86,7 +106,11 @@ MIDDLEWARE = [
 
 # Custom User Model
 AUTH_USER_MODEL = 'core.User'
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = (
+    'django_mongodb_backend.fields.ObjectIdAutoField'
+    if DB_ENGINE == 'mongodb'
+    else 'django.db.models.BigAutoField'
+)
 
 # Authentication Backends
 AUTHENTICATION_BACKENDS = [
@@ -117,8 +141,6 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').strip().lower()
-
 if os.environ.get('VERCEL') and DB_ENGINE == 'sqlite':
     raise RuntimeError('Configure a persistent database; SQLite is not supported on Vercel.')
 
@@ -141,8 +163,23 @@ elif DB_ENGINE == 'mysql':
             'OPTIONS': {'charset': 'utf8mb4'},
         }
     }
+elif DB_ENGINE == 'mongodb':
+    mongodb_uri = os.environ.get('MONGODB_URI', '').strip()
+    mongodb_name = os.environ.get('MONGODB_NAME', '').strip()
+    if not mongodb_uri or not mongodb_name:
+        raise RuntimeError(
+            'Set MONGODB_URI and MONGODB_NAME when DB_ENGINE=mongodb.'
+        )
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django_mongodb_backend',
+            'HOST': mongodb_uri,
+            'NAME': mongodb_name,
+        }
+    }
+    DATABASE_ROUTERS = ['django_mongodb_backend.routers.MongoRouter']
 else:
-    raise RuntimeError("DB_ENGINE must be either 'sqlite' or 'mysql'.")
+    raise RuntimeError("DB_ENGINE must be 'sqlite', 'mysql', or 'mongodb'.")
 
 
 # Password validation

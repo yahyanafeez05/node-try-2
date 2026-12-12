@@ -1,9 +1,11 @@
 from django.test import override_settings
 import json
+from unittest.mock import patch
 from django.utils import timezone
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.db import OperationalError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from core.models import (
     AccountType, AuthToken, Project, ProjectStatus,
@@ -55,6 +57,28 @@ class AuthBackendTests(TestCase):
         user = User.objects.get(email='sarah.connor@example.com')
         self.assertTrue(user.check_password('StrongPassword2026!'))
         self.assertEqual(user.section, 'Section A')
+
+    def test_registration_reports_database_unavailable(self):
+        payload = {
+            'full_name': 'Database Unavailable',
+            'account_type': 'Student',
+            'department': 'Computer Science',
+            'section': 'Section A',
+            'email': 'database.unavailable@example.com',
+            'password': 'StrongPassword2026!'
+        }
+        with patch(
+            'core.views.AccountRegistrationForm.is_valid',
+            side_effect=OperationalError('database unavailable'),
+        ):
+            response = self.client.post(
+                self.register_url,
+                data=json.dumps(payload),
+                content_type='application/json'
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()['code'], 'DATABASE_UNAVAILABLE')
 
     @override_settings(MIDDLEWARE=[])
     def test_registration_does_not_require_session_middleware(self):

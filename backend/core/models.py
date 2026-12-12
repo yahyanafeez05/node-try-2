@@ -1,8 +1,11 @@
+from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 import secrets
+
+from .fields import primary_key_field
 
 
 class AccountType(models.TextChoices):
@@ -95,6 +98,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     - Password (Hashed via PBKDF2)
     """
 
+    id = primary_key_field()
     email = models.EmailField(
         _('Email Address'),
         unique=True,
@@ -198,7 +202,11 @@ class AuthToken(models.Model):
         or
         Authorization: Token <key>
     """
-    key = models.CharField(max_length=64, primary_key=True)
+    key = models.CharField(
+        max_length=64,
+        primary_key=True,
+        db_column='_id' if settings.DB_ENGINE == 'mongodb' else None,
+    )
     user = models.ForeignKey(
         User,
         related_name='auth_tokens',
@@ -254,6 +262,7 @@ class TeacherAccessCode(models.Model):
     Authorized sign-in codes for teacher / faculty account creation.
     Protects teacher registration so only authorized educators can register.
     """
+    id = primary_key_field()
     code = models.CharField(_('Access Code'), max_length=64, unique=True)
     description = models.CharField(_('Description / Assigned To'), max_length=150, blank=True)
     is_active = models.BooleanField(_('Is Active'), default=True)
@@ -295,6 +304,7 @@ class Team(models.Model):
     """
     Workspace Teams for collaborating on projects.
     """
+    id = primary_key_field()
     name = models.CharField(_('Team Name'), max_length=150)
     description = models.TextField(_('Description'), blank=True)
     created_by = models.ForeignKey(
@@ -430,6 +440,7 @@ class TeamMember(models.Model):
     """
     Membership linking Users to Teams.
     """
+    id = primary_key_field()
     team = models.ForeignKey(Team, related_name='memberships', on_delete=models.CASCADE)
     user = models.ForeignKey(User, related_name='team_memberships', on_delete=models.CASCADE)
     role = models.CharField(max_length=50, default='member')
@@ -456,6 +467,7 @@ class TeamInvitation(models.Model):
     Invitations sent by Team Leader to Users/Students to join the team.
     Tracks acceptance and rejection messages back to the leader.
     """
+    id = primary_key_field()
     team = models.ForeignKey(Team, related_name='invitations', on_delete=models.CASCADE)
     invited_by = models.ForeignKey(User, related_name='sent_invitations', on_delete=models.CASCADE)
     invited_user = models.ForeignKey(User, related_name='received_invitations', on_delete=models.CASCADE)
@@ -530,6 +542,7 @@ class Topic(models.Model):
     - Selected By (ForeignKey to User, null=True, blank=True)
     - Selected At (DateTimeField, null=True, blank=True)
     """
+    id = primary_key_field()
     case_code = models.CharField(_('Case'), max_length=50, unique=True, db_index=True)
     title = models.CharField(_('Title'), max_length=255)
     domain = models.CharField(_('Domain'), max_length=120, default='Healthcare')
@@ -627,6 +640,7 @@ class Project(models.Model):
     - Counts for 'Projects', 'Approved', 'Awaiting review'
     - 'Recent projects' list
     """
+    id = primary_key_field()
     title = models.CharField(_('Project Title'), max_length=200)
     description = models.TextField(_('Description'), blank=True)
     topic = models.ForeignKey(
@@ -871,6 +885,7 @@ class ProjectFile(models.Model):
     """
     Files uploaded for a project (Matching 'Upload a file' action in Screenshot 2).
     """
+    id = primary_key_field()
     project = models.ForeignKey(
         Project,
         related_name='files',
@@ -953,6 +968,7 @@ class Query(models.Model):
     """
     Questions / Queries submitted by students to mentors, faculty, or project leads.
     """
+    id = primary_key_field()
     title = models.CharField(_('Title'), max_length=200)
     description = models.TextField(_('Description'))
     project = models.ForeignKey(
@@ -1103,6 +1119,7 @@ class Message(models.Model):
     - read_at (datetime)
     - created_at
     """
+    id = primary_key_field()
     sender = models.ForeignKey(
         User,
         related_name='sent_messages',
@@ -1204,6 +1221,7 @@ class TeamMessage(models.Model):
     - Read tracking per member via read_by
     - Created at (timestamp)
     """
+    id = primary_key_field()
     team = models.ForeignKey(
         Team,
         related_name='messages',
@@ -1317,6 +1335,7 @@ class Notification(models.Model):
     """
     In-app notifications for projects, teacher feedback, and Q&A responses.
     """
+    id = primary_key_field()
     recipient = models.ForeignKey(
         User,
         related_name='notifications',

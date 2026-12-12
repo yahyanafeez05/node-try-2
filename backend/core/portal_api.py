@@ -12,7 +12,7 @@ import json
 import mimetypes
 
 from django.core.files.base import ContentFile
-from django.db import transaction
+from core.database import transaction
 from django.db.models import Q, Count
 from django.http import FileResponse, JsonResponse
 from django.utils import timezone
@@ -391,9 +391,7 @@ def _topics():
 
 def _students_list():
     students = list(_students().order_by('full_name', 'email'))
-    teams = list(Team.objects.select_related('leader', 'created_by').prefetch_related(
-        'memberships__user', 'projects__owner', 'projects__topic', 'projects__files'
-    ))
+    teams = list(Team.objects.select_related('leader', 'created_by'))
     student_teams_map = {s.email: [] for s in students}
 
     for team in teams:
@@ -435,7 +433,7 @@ def _students_list():
                 })
 
     student_projects_map = {s.id: [] for s in students}
-    all_projects = Project.objects.filter(owner__in=students, team__isnull=True).select_related('owner', 'topic').prefetch_related('files')
+    all_projects = Project.objects.filter(owner__in=students, team__isnull=True).select_related('owner', 'topic')
     for p in all_projects:
         student_projects_map[p.owner_id].append(_project(p))
 
@@ -466,9 +464,7 @@ def _students_list():
 
 def _teams_directory_data():
     students = list(_students().order_by('full_name', 'email'))
-    teams = list(Team.objects.select_related('leader', 'created_by').prefetch_related(
-        'memberships__user', 'projects__owner', 'projects__topic', 'projects__files'
-    ))
+    teams = list(Team.objects.select_related('leader', 'created_by'))
 
     teams_directory = []
     students_with_team = set()
@@ -574,10 +570,8 @@ def _chat_extra_fields(user):
 
 def build_state(user):
     user = User.objects.get(pk=user.pk)
-    projects = Project.objects.select_related('owner', 'topic').prefetch_related('files', 'shared_copies')
-    teams = Team.objects.select_related('leader', 'created_by').prefetch_related(
-        'memberships__user', 'invitations__invited_user',
-        'projects__owner', 'projects__topic', 'projects__files', 'projects__shared_copies')
+    projects = Project.objects.select_related('owner', 'topic')
+    teams = Team.objects.select_related('leader', 'created_by')
     queries = Query.objects.select_related('asked_by', 'responded_by', 'teacher')
     submissions, own = [], []
     if _is_teacher(user):
@@ -759,9 +753,7 @@ def get_student_detail(request, user, data, pk=None, email=None):
 
     teams = list(Team.objects.filter(
         Q(memberships__user=student) | Q(leader=student) | Q(leader__isnull=True, created_by=student)
-    ).select_related('leader', 'created_by').prefetch_related(
-        'memberships__user', 'projects__owner', 'projects__topic', 'projects__files'
-    ).distinct())
+    ).select_related('leader', 'created_by').distinct())
 
     student_teams = []
     for team in teams:
@@ -799,7 +791,7 @@ def get_student_detail(request, user, data, pk=None, email=None):
 
     projects = list(Project.objects.filter(
         Q(owner=student) | Q(team__in=teams)
-    ).select_related('owner', 'topic', 'reviewed_by').prefetch_related('files').distinct())
+    ).select_related('owner', 'topic', 'reviewed_by').distinct())
 
     queries = list(Query.objects.filter(asked_by=student).select_related('asked_by', 'responded_by'))
 
@@ -1093,7 +1085,7 @@ def select_topic(request, user, data):
     topic = Topic.objects.filter(case_code__iexact=case).first()
     if not topic:
         raise ApiError('This topic could not be found.', 404)
-    teams = list(_teams_of(user).select_related('leader', 'created_by').prefetch_related('memberships'))
+    teams = list(_teams_of(user).select_related('leader', 'created_by'))
     if any(_owner(t).id != user.id for t in teams):
         raise ApiError('Your team leader chooses the topic for your team.', 403)
     # One active topic per student or team, and one student or team per topic.

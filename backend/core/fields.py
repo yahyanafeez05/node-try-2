@@ -1,6 +1,7 @@
 from django.conf import settings
-from django.db import connections, models, router
+from django.db import OperationalError, connections, models, router
 from pymongo import ReturnDocument
+from pymongo.errors import PyMongoError
 
 
 class MongoBigIntegerAutoField(models.BigIntegerField):
@@ -30,13 +31,23 @@ class MongoBigIntegerAutoField(models.BigIntegerField):
                 'MongoBigIntegerAutoField requires the MongoDB database backend.'
             )
 
-        sequence = connection.get_collection('_django_id_sequences')
-        document = sequence.find_one_and_update(
-            {'_id': self.model._meta.label_lower},
-            {'$inc': {'value': 1}},
-            upsert=True,
-            return_document=ReturnDocument.AFTER,
-        )
+        try:
+            sequence = connection.get_collection('_django_id_sequences')
+            document = sequence.find_one_and_update(
+                {'_id': self.model._meta.label_lower},
+                {'$inc': {'value': 1}},
+                upsert=True,
+                return_document=ReturnDocument.AFTER,
+            )
+        except PyMongoError as error:
+            raise OperationalError(
+                'Unable to allocate a MongoDB primary key.'
+            ) from error
+
+        if document is None or 'value' not in document:
+            raise OperationalError(
+                'MongoDB did not return a value for the primary-key sequence.'
+            )
         return document['value']
 
 

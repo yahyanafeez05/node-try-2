@@ -192,12 +192,7 @@ class RegisterAPIView(APIView):
                         break
 
             if is_duplicate:
-                return JsonResponse({
-                    'success': False,
-                    'code': 'ACCOUNT_ALREADY_EXISTS',
-                    'message': 'An account with this email address already exists. Please log in instead.',
-                    'errors': errors
-                }, status=409)
+                return self._account_already_exists()
 
             return JsonResponse({
                 'success': False,
@@ -213,17 +208,13 @@ class RegisterAPIView(APIView):
         email = form.cleaned_data['email']
         password = form.cleaned_data['password']
 
+        registration_stage = 'checking for an existing account'
         try:
             with transaction.atomic():
-                # Recheck inside the write transaction to reduce duplicate races.
                 if User.objects.filter(email__iexact=email).exists():
-                    return JsonResponse({
-                        'success': False,
-                        'code': 'ACCOUNT_ALREADY_EXISTS',
-                        'message': 'An account with this email address already exists. Please log in instead.',
-                        'errors': {'email': ['An account with this email address already exists.']}
-                    }, status=409)
+                    return self._account_already_exists()
 
+                registration_stage = 'creating the user'
                 user = User.objects.create_user(
                     email=email,
                     password=password,
@@ -232,16 +223,28 @@ class RegisterAPIView(APIView):
                     account_type=account_type,
                     section=section
                 )
+                registration_stage = 'creating the authentication token'
                 token = AuthToken.create_for_user(user)
         except IntegrityError:
-            return JsonResponse({
-                'success': False,
-                'code': 'ACCOUNT_ALREADY_EXISTS',
-                'message': 'An account with this email address already exists. Please log in instead.',
-                'errors': {'email': ['An account with this email address already exists.']}
-            }, status=409)
+            try:
+                duplicate_email = User.objects.filter(email__iexact=email).exists()
+            except DatabaseError:
+                logger.exception(
+                    'Could not verify an integrity error during registration.'
+                )
+                return self._database_unavailable()
+            if duplicate_email:
+                return self._account_already_exists()
+            logger.exception(
+                'Registration encountered an integrity error while %s.',
+                registration_stage,
+            )
+            return self._database_unavailable()
         except DatabaseError:
-            logger.exception('Registration failed while saving the account.')
+            logger.exception(
+                'Registration failed while %s.',
+                registration_stage,
+            )
             return self._database_unavailable()
 
         return JsonResponse({
@@ -250,6 +253,15 @@ class RegisterAPIView(APIView):
             'token': token.key,
             'user': user.to_dict()
         }, status=201)
+
+    @staticmethod
+    def _account_already_exists():
+        return JsonResponse({
+            'success': False,
+            'code': 'ACCOUNT_ALREADY_EXISTS',
+            'message': 'An account with this email address already exists. Please log in instead.',
+            'errors': {'email': ['An account with this email address already exists.']}
+        }, status=409)
 
     @staticmethod
     def _database_unavailable():

@@ -1,11 +1,11 @@
 from django.test import override_settings
 import json
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from django.utils import timezone
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
-from django.db import OperationalError
+from django.db import IntegrityError, OperationalError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from core.models import (
     AccountType, AuthToken, Project, ProjectStatus,
@@ -79,6 +79,84 @@ class AuthBackendTests(TestCase):
 
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()['code'], 'DATABASE_UNAVAILABLE')
+
+    def test_registration_reports_user_save_failure(self):
+        payload = {
+            'full_name': 'Save Failure',
+            'account_type': 'Student',
+            'department': 'Computer Science',
+            'section': 'Section A',
+            'email': 'save.failure@example.com',
+            'password': 'StrongPassword2026!'
+        }
+        with patch(
+            'core.views.User.objects.create_user',
+            side_effect=OperationalError('user save failed'),
+        ):
+            response = self.client.post(
+                self.register_url,
+                data=json.dumps(payload),
+                content_type='application/json'
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()['code'], 'DATABASE_UNAVAILABLE')
+        self.assertFalse(User.objects.filter(email=payload['email']).exists())
+
+    def test_registration_rolls_back_user_when_token_creation_fails(self):
+        payload = {
+            'full_name': 'Token Failure',
+            'account_type': 'Student',
+            'department': 'Computer Science',
+            'section': 'Section A',
+            'email': 'token.failure@example.com',
+            'password': 'StrongPassword2026!'
+        }
+        with patch(
+            'core.views.AuthToken.create_for_user',
+            side_effect=IntegrityError('token key collision'),
+        ):
+            response = self.client.post(
+                self.register_url,
+                data=json.dumps(payload),
+                content_type='application/json'
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()['code'], 'DATABASE_UNAVAILABLE')
+        self.assertFalse(User.objects.filter(email=payload['email']).exists())
+
+    def test_registration_reports_integrity_error_as_duplicate_only_if_email_exists(self):
+        payload = {
+            'full_name': 'Concurrent Duplicate',
+            'account_type': 'Student',
+            'department': 'Computer Science',
+            'section': 'Section A',
+            'email': 'concurrent.duplicate@example.com',
+            'password': 'StrongPassword2026!'
+        }
+        no_match = Mock()
+        no_match.exists.return_value = False
+        match = Mock()
+        match.exists.return_value = True
+        with (
+            patch(
+                'core.views.User.objects.filter',
+                side_effect=[no_match, no_match, match],
+            ),
+            patch(
+                'core.views.User.objects.create_user',
+                side_effect=IntegrityError('duplicate key'),
+            ),
+        ):
+            response = self.client.post(
+                self.register_url,
+                data=json.dumps(payload),
+                content_type='application/json'
+            )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()['code'], 'ACCOUNT_ALREADY_EXISTS')
 
     @override_settings(MIDDLEWARE=[])
     def test_registration_does_not_require_session_middleware(self):

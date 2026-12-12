@@ -18,6 +18,17 @@ User = get_user_model()
 
 
 class ApiUrlConfigurationTests(SimpleTestCase):
+    def test_root_returns_backend_health_response(self):
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/json')
+        self.assertEqual(response.json(), {
+            'success': True,
+            'message': 'Node Theory Backend is running!',
+            'status': 'Online',
+        })
+
     def test_auth_routes_have_unambiguous_canonical_and_legacy_namespaces(self):
         self.assertEqual(reverse('api:auth-register'), '/api/auth/register/')
         self.assertEqual(reverse('legacy:auth-register'), '/auth/register/')
